@@ -1,0 +1,3 @@
+rootProject.name = 'ad-event-pipeline'
+include 'ad-event-domain'
+include 'ad-event-app'
