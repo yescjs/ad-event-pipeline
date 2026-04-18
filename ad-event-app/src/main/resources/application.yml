@@ -12,9 +12,37 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.MariaDBDialect
-  autoconfigure:
-    exclude:
-      - org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus,metrics
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+kafka:
+  bootstrap-servers: localhost:9093
+  topics:
+    click: ad.click.events
+    impression: ad.impression.events
+    dlq: ad.event.dlq
+
+clickhouse:
+  url: jdbc:ch://localhost:8123/ad_events
+  user: ad_user
+  password: ad_pass
+
+app:
+  event:
+    publish:
+      mode: ${APP_EVENT_PUBLISH_MODE:kafka}
+  batch:
+    size: 100
+    timeout: PT5S
+    flush-check: PT1S
 
 server:
   port: 8080
