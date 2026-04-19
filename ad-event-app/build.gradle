@@ -14,7 +14,9 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     implementation 'org.springframework.kafka:spring-kafka'
-    implementation 'com.clickhouse:clickhouse-jdbc:0.6.5:all'
+    // ClickHouse JDBC — Day 5에서 활성화. :all classifier는 Spring Boot fat-jar와 충돌하므로 별도 분리
+    implementation 'com.clickhouse:clickhouse-jdbc:0.6.0-patch5'
+    implementation 'org.apache.httpcomponents.client5:httpclient5:5.3.1'
     implementation 'org.mariadb.jdbc:mariadb-java-client:3.3.3'
     implementation 'io.micrometer:micrometer-registry-prometheus'
     implementation 'com.fasterxml.jackson.core:jackson-databind'
