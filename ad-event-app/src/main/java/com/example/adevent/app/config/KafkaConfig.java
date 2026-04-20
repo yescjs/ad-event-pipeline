@@ -1,13 +1,15 @@
 package com.example.adevent.app.config;
 
+import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.producer.ProducerConfig;
+import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.kafka.core.DefaultKafkaProducerFactory;
-import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.kafka.core.ProducerFactory;
+import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
+import org.springframework.kafka.core.*;
+import org.springframework.kafka.listener.ContainerProperties;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -57,5 +59,55 @@ public class KafkaConfig {
     @Bean
     public KafkaTemplate<String, String> kafkaTemplate() {
         return new KafkaTemplate<>(producerFactory());
+    }
+
+    // ============================================================
+    // Consumer 설정 — "대기 선반에서 택배를 꺼내는 규칙"
+    // ============================================================
+
+    @Bean
+    public ConsumerFactory<String, String> consumerFactory() {
+        Map<String, Object> props = new HashMap<>();
+
+        props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers);
+
+        // 메시지 키/값을 문자열로 역직렬화 (JSON 문자열을 받을 것)
+        props.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
+        props.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
+
+        // Consumer Group ID — 같은 그룹의 Consumer끼리 파티션을 나눠 가짐
+        // 편의점 비유: "배송 1팀" 이름표. 같은 팀원끼리 선반 칸을 분담
+        props.put(ConsumerConfig.GROUP_ID_CONFIG, "ad-event-consumer");
+
+        // 자동 커밋 끄기 — 처리 성공 후에만 수동으로 "확인" 신호를 보냄
+        // 편의점 비유: 택배 배송 완료 후에만 "처리 완료" 도장
+        props.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
+
+        // 처음 시작 시 가장 오래된 메시지부터 읽기
+        props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
+
+        // 한 번에 가져올 최대 메시지 수 (배치 누적 단위와 맞춤)
+        props.put(ConsumerConfig.MAX_POLL_RECORDS_CONFIG, 100);
+
+        return new DefaultKafkaConsumerFactory<>(props);
+    }
+
+    @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, String> kafkaListenerContainerFactory() {
+        ConcurrentKafkaListenerContainerFactory<String, String> factory =
+            new ConcurrentKafkaListenerContainerFactory<>();
+        factory.setConsumerFactory(consumerFactory());
+
+        // MANUAL_IMMEDIATE: 코드에서 ack.acknowledge() 호출할 때만 오프셋 커밋
+        factory.getContainerProperties().setAckMode(ContainerProperties.AckMode.MANUAL_IMMEDIATE);
+
+        // 배치 리스너 활성화 — Consumer 메서드가 List<ConsumerRecord<...>>를 받으려면 필수
+        // 이 설정 없으면 Spring이 레코드를 1건씩 전달하려다 ClassCastException 발생
+        factory.setBatchListener(true);
+
+        // 파티션 3개 = Consumer 스레드 3개로 병렬 처리
+        factory.setConcurrency(3);
+
+        return factory;
     }
 }
