@@ -1,0 +1,5 @@
+# 대량 시드 전용 프로필 — bootRun에서 seed 완료 후 종료.
+# 웹 서버 불필요 → 포트 8080 충돌 방지 + 기동 시간 단축.
+spring:
+  main:
+    web-application-type: none
