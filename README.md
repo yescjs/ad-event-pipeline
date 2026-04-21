@@ -3,7 +3,7 @@
 > 리타겟팅 광고 플랫폼에서 발생하는 클릭·노출 이벤트를 **비동기로 수집 → 배치 적재 → 실시간 집계 → 대시보드 시각화**까지 흐르게 한 학습 프로젝트.
 > AD Tech 백엔드 공고(인라이플, 모비온 등)의 우대 스택을 실제로 다뤄본 기록.
 
-## 🏗️ 전체 구조
+## 전체 구조
 
 ```
                       ┌──────────────────────────────────────────────┐
@@ -32,7 +32,7 @@
  └─────────────────┘
 ```
 
-## 🛠️ 기술 스택
+## 기술 스택
 
 | 계층 | 사용 기술 |
 |------|---------|
@@ -44,7 +44,7 @@
 | 인프라 | Docker Compose, Gradle 멀티 모듈 |
 | 테스트 | JUnit 5, Mockito, TDD (단위 테스트 24개) |
 
-## 🚀 실행 방법
+## 실행 방법
 
 ```bash
 # 1) 6개 컨테이너 기동
@@ -66,7 +66,7 @@ curl "http://localhost:8080/campaigns/1/ctr?from=2026-04-14T00:00:00Z&to=2026-04
 # Prometheus: http://localhost:9090
 ```
 
-## 📊 대시보드 스크린샷
+## 대시보드 스크린샷
 
 ### Grafana — 광고 이벤트 파이프라인 오버뷰
 ![Grafana 대시보드](docs/screenshots/01-grafana-dashboard.png)
@@ -82,7 +82,7 @@ curl "http://localhost:8080/campaigns/1/ctr?from=2026-04-14T00:00:00Z&to=2026-04
 ![Prometheus Graph](docs/screenshots/03-prometheus-graph.png)
 `/events/click` 30건, `/events/impression` 15건 누적 차트.
 
-## 🔑 대량 데이터 시딩 (Day 10 측정용, 현재는 1만 건 사전 검증만)
+## 대량 데이터 시딩 (Day 10 측정용, 현재는 1만 건 사전 검증만)
 
 ```bash
 SPRING_PROFILES_ACTIVE=seed APP_SEED_COUNT=10000 \
@@ -92,7 +92,7 @@ SPRING_PROFILES_ACTIVE=seed APP_SEED_COUNT=10000 \
 # Materialized View 자동 압축: 10,003 raw → 1,681 집계 row (≈6배 압축)
 ```
 
-## 🧭 학습 포인트
+## 학습 포인트
 
 1. **Kafka 기반 비동기 처리**로 API 응답시간과 적재 처리량 분리. Consumer는 100건 배치 후 일괄 INSERT.
 2. **DLQ + 1회 재시도**로 광고 도메인의 "손실 허용도 < 중복 허용도" 특성 반영. 재시도 실패는 MariaDB에 영구 기록.
@@ -100,7 +100,7 @@ SPRING_PROFILES_ACTIVE=seed APP_SEED_COUNT=10000 \
 4. **멀티 모듈 Gradle**: `ad-event-domain` (순수 도메인, Spring 의존 없음) + `ad-event-app` (어댑터·설정). 헥사고널 `port/adapter` 분리로 테스트 용이성 확보.
 5. **Micrometer → Prometheus → Grafana** 연동으로 운영 가시성 확보. 대시보드는 `provisioning/`에 JSON으로 Git 관리.
 
-## 🧪 테스트 현황
+## 테스트 현황
 
 ```
 ad-event-domain:  14개 (AdEvent, AdEventDto, CampaignCtr)
@@ -109,7 +109,7 @@ ad-event-app:     10개 (Service 토글, JpaLogger, StatsRepository, StatsServic
 합계:             24개 (전부 통과)
 ```
 
-## 📁 모듈 구조
+## 모듈 구조
 
 ```
 .
